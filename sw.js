@@ -1,5 +1,5 @@
 // Minimal service worker for installable PWA shell without interfering with API calls or tiles.
-const CACHE_NAME = "personal-network-shell-v3";
+const CACHE_NAME = "personal-network-shell-v4";
 const SHELL_ASSETS = [
   "./",
   "./index.html",

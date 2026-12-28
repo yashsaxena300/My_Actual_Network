@@ -124,6 +124,46 @@ export class NetworkStore {
     this.emit();
   }
 
+  getDemoCounts() {
+    const isDemoId = (id) => typeof id === "string" && id.startsWith("demo-");
+    return {
+      contacts: this.contacts.filter((c) => isDemoId(c.id)).length,
+      notes: this.notes.filter((n) => isDemoId(n.id)).length,
+      candidates: this.candidates.filter((p) => isDemoId(p.id)).length,
+    };
+  }
+
+  hasDemoData() {
+    if (this.mode !== "demo") return false;
+    const { contacts, notes, candidates } = this.getDemoCounts();
+    return contacts > 0 || notes > 0 || candidates > 0;
+  }
+
+  async removeDemoData() {
+    const isDemoId = (id) => typeof id === "string" && id.startsWith("demo-");
+    const removed = this.getDemoCounts();
+
+    this.contacts = this.contacts.filter((c) => !isDemoId(c.id));
+    const remainingContactIds = new Set(this.contacts.map((c) => c.id));
+    this.notes = this.notes.filter(
+      (n) => !isDemoId(n.id) && remainingContactIds.has(n.contact_id)
+    );
+    this.candidates = this.candidates.filter((p) => !isDemoId(p.id));
+
+    this.saveDemoToStorage();
+
+    // If clearing demo cards leaves the Add Deck empty while real imports are queued, deal them right away.
+    const deckCount = this.getDeckCandidates().length;
+    const queuedCount = this.candidates.filter((p) => p.status === "queued").length;
+    if (deckCount === 0 && queuedCount > 0) {
+      await this.refreshAddDeckIfNeeded({ force: true });
+    } else {
+      this.emit();
+    }
+
+    return removed;
+  }
+
   loadDemoFromStorage() {
     try {
       const raw = localStorage.getItem(DEMO_STORAGE_KEY);

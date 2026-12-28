@@ -108,12 +108,35 @@ class PersonalNetworkApp {
       this.hideAuthOverlay();
       this.onStoreChange();
       this.startDeckCountdown();
+      this.syncDemoCleanupPopup({ allowOpen: true });
     } else {
       this.globe?.startIdleSpin();
       this.showAuthOverlay({ configured: boot.configured });
     }
 
     refreshIcons();
+  }
+
+  syncDemoCleanupPopup({ allowOpen = false } = {}) {
+    const modal = document.getElementById("demo-cleanup-modal");
+    if (!modal) return;
+
+    if (!this.store.hasDemoData()) {
+      modal.classList.add("hidden");
+      modal.remove();
+      return;
+    }
+
+    const counts = this.store.getDemoCounts();
+    const desc = document.getElementById("demo-cleanup-desc");
+    if (desc) {
+      desc.textContent = `Found ${counts.contacts} demo contacts and ${counts.candidates} demo Add Deck cards. Remove them cleanly while keeping all of your real imported connections, notes, and pins.`;
+    }
+
+    if (allowOpen && !this.demoCleanupDismissed) {
+      modal.classList.remove("hidden");
+      refreshIcons();
+    }
   }
 
   async waitForGlobals(timeoutMs = 6000) {
@@ -144,6 +167,8 @@ class PersonalNetworkApp {
         this.syncSheetBadges(contact);
       }
     }
+
+    this.syncDemoCleanupPopup({ allowOpen: false });
   }
 
   getFilteredContacts() {
@@ -333,6 +358,29 @@ class PersonalNetworkApp {
     });
     document.getElementById("add-contact-form")?.addEventListener("submit", (e) => {
       this.handleCreateManualContact(e);
+    });
+
+    // Demo Cleanup Popup (auto-removes when no demo contacts remain)
+    const hideDemoCleanup = () => {
+      this.demoCleanupDismissed = true;
+      document.getElementById("demo-cleanup-modal")?.classList.add("hidden");
+    };
+    document.getElementById("btn-dismiss-demo-cleanup")?.addEventListener("click", hideDemoCleanup);
+    document.getElementById("btn-keep-demo-cleanup")?.addEventListener("click", hideDemoCleanup);
+    document.getElementById("demo-cleanup-modal")?.addEventListener("click", (e) => {
+      if (e.target.id === "demo-cleanup-modal") hideDemoCleanup();
+    });
+    document.getElementById("btn-confirm-demo-cleanup")?.addEventListener("click", async () => {
+      const removed = await this.store.removeDemoData();
+      this.demoCleanupDismissed = true;
+      const modal = document.getElementById("demo-cleanup-modal");
+      if (modal) {
+        modal.classList.add("hidden");
+        modal.remove();
+      }
+      this.showToast(
+        `Removed ${removed.contacts} demo contacts & ${removed.candidates} demo deck cards`
+      );
     });
 
     // Auth overlay events

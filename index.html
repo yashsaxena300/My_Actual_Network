@@ -276,6 +276,30 @@
     </div>
   </div>
 
+  <!-- Demo Data Cleanup Popup (auto-removes when no demo contacts remain) -->
+  <div class="modal-overlay hidden" id="demo-cleanup-modal" role="dialog" aria-modal="true" aria-labelledby="demo-cleanup-title">
+    <div class="modal-card" style="max-width:400px;">
+      <div class="modal-header">
+        <h2 id="demo-cleanup-title">Remove Demo Contacts?</h2>
+        <button type="button" class="icon-btn" id="btn-dismiss-demo-cleanup" aria-label="Close popup">
+          <i data-lucide="x" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p id="demo-cleanup-desc" style="margin:0 0 16px;font-size:14px;line-height:1.5;color:var(--text-secondary);">
+          You still have sample demo contacts loaded. Remove them cleanly while keeping all of your imported connections, notes, and pins.
+        </p>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" class="btn" id="btn-keep-demo-cleanup">Keep for Now</button>
+          <button type="button" class="btn btn-danger" id="btn-confirm-demo-cleanup">
+            <i data-lucide="trash-2" aria-hidden="true"></i>
+            Remove Demo Data
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Supabase Auth Screen (with seamless Demo Mode toggle) -->
   <div class="auth-overlay hidden" id="auth-overlay" role="dialog" aria-modal="true" aria-labelledby="auth-title">
     <div class="auth-card">
