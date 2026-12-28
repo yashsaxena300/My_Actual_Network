@@ -1,0 +1,19 @@
+{
+  "name": "Personal Network — Globe CRM",
+  "short_name": "Network",
+  "description": "An iPad-first personal CRM built around an interactive 3D globe.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0d1117",
+  "theme_color": "#0f766e",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

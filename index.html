@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="description" content="Personal Network — An iPad-first personal CRM built around an interactive 3D globe." />
+  <meta name="theme-color" content="#0f766e" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#07111a" media="(prefers-color-scheme: dark)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Personal Network" />
+  <meta name="mobile-web-app-capable" content="yes" />
+
+  <title>Personal Network — 3D Globe CRM</title>
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon.svg" />
+
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- MapLibre GL JS v5 (3D Globe Projection) -->
+  <link href="https://unpkg.com/maplibre-gl@5.2.0/dist/maplibre-gl.css" rel="stylesheet" />
+  <script src="https://unpkg.com/maplibre-gl@5.2.0/dist/maplibre-gl.js" defer></script>
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" defer></script>
+
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Full-bleed 3D Globe Canvas -->
+  <main id="globe-container" aria-label="Interactive 3D contact network globe"></main>
+  <div class="globe-vignette" aria-hidden="true"></div>
+
+  <!-- Floating Top Controls -->
+  <header class="top-bar" id="top-bar">
+    <div class="top-row">
+      <div class="top-left">
+        <div class="brand-pill glass" title="Personal Network">
+          <img src="./icons/icon.svg" alt="" class="brand-mark" />
+          <span class="brand-text">Personal Network</span>
+          <span class="demo-dot hidden" id="demo-badge">Demo</span>
+        </div>
+      </div>
+
+      <div class="search-wrap" id="search-wrap">
+        <div class="search-box glass">
+          <i data-lucide="search" aria-hidden="true"></i>
+          <input
+            type="search"
+            id="search-input"
+            class="search-input"
+            placeholder="Search people, cities, tags…"
+            autocomplete="off"
+            aria-label="Search contacts"
+          />
+          <span class="kbd-hint" aria-hidden="true">⌘K</span>
+          <button type="button" id="search-clear" class="search-clear hidden" aria-label="Clear search">
+            <i data-lucide="x" aria-hidden="true"></i>
+          </button>
+        </div>
+        <div id="search-results" class="search-results glass hidden" role="listbox" aria-label="Search results"></div>
+      </div>
+
+      <nav class="top-actions" aria-label="Primary actions">
+        <button type="button" id="btn-open-deck" class="action-btn glass" aria-label="Open Add Deck">
+          <i data-lucide="layers" aria-hidden="true"></i>
+          <span class="action-label">Add Deck</span>
+          <span class="count-badge tabular" id="badge-deck-count">0</span>
+        </button>
+        <button type="button" id="btn-open-unmapped" class="action-btn glass" aria-label="Open Unmapped Tray">
+          <i data-lucide="map-pin-off" aria-hidden="true"></i>
+          <span class="action-label">Unmapped</span>
+          <span class="count-badge is-amber tabular" id="badge-unmapped-count">0</span>
+        </button>
+        <button type="button" id="btn-open-add-contact" class="action-btn is-primary" aria-label="Add contact manually">
+          <i data-lucide="user-plus" aria-hidden="true"></i>
+          <span class="action-label">Add</span>
+        </button>
+        <button type="button" id="btn-open-settings" class="action-btn icon-only glass" aria-label="Open Settings and Import">
+          <i data-lucide="settings" aria-hidden="true"></i>
+        </button>
+      </nav>
+    </div>
+
+    <div class="filter-row" id="filter-row" role="group" aria-label="Filter contacts">
+      <button type="button" class="filter-chip is-active" data-filter="all">
+        All <span class="chip-count" id="count-all">0</span>
+      </button>
+      <button type="button" class="filter-chip" data-filter="active">
+        <span class="dot active"></span> Active <span class="chip-count" id="count-active">0</span>
+      </button>
+      <button type="button" class="filter-chip" data-filter="soon">
+        <span class="dot soon"></span> Check In Soon <span class="chip-count" id="count-soon">0</span>
+      </button>
+      <button type="button" class="filter-chip" data-filter="overdue">
+        <span class="dot overdue"></span> Overdue <span class="chip-count" id="count-overdue">0</span>
+      </button>
+      <button type="button" class="filter-chip" data-filter="mutuals">
+        <span class="dot mutual"></span> Mutuals <span class="chip-count" id="count-mutuals">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Floating Bottom-Left Globe Controls -->
+  <div class="globe-controls" id="globe-controls">
+    <div class="globe-ctrl-group glass">
+      <button type="button" id="btn-zoom-in" class="globe-ctrl-btn" aria-label="Zoom in">
+        <i data-lucide="plus" aria-hidden="true"></i>
+      </button>
+      <button type="button" id="btn-zoom-out" class="globe-ctrl-btn" aria-label="Zoom out">
+        <i data-lucide="minus" aria-hidden="true"></i>
+      </button>
+      <button type="button" id="btn-reset-globe" class="globe-ctrl-btn" aria-label="Reset globe view">
+        <i data-lucide="globe" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="globe-stats-pill glass tabular" id="globe-stats-pill">
+      <i data-lucide="users" style="width:14px;height:14px;"></i>
+      <span id="globe-stats-text">0 mapped</span>
+    </div>
+  </div>
+
+  <!-- Bottom Sheet → Full-Screen Profile Card -->
+  <div class="sheet-backdrop" id="sheet-backdrop" aria-hidden="true"></div>
+  <section
+    class="bottom-sheet"
+    id="profile-sheet"
+    data-state="closed"
+    aria-label="Contact profile"
+    aria-hidden="true"
+  >
+    <div class="sheet-drag-zone" id="sheet-drag-zone">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="sheet-header-row">
+        <span class="save-status" id="sheet-mode-label">Profile</span>
+        <div style="display:flex;align-items:center;gap:4px;">
+          <button type="button" class="icon-btn" id="btn-sheet-expand" aria-label="Toggle full screen">
+            <i data-lucide="maximize-2" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="icon-btn" id="btn-sheet-close" aria-label="Close profile">
+            <i data-lucide="x" aria-hidden="true"></i>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="sheet-body" id="sheet-body">
+      <div id="profile-sheet-content"></div>
+    </div>
+  </section>
+
+  <!-- Shared Backdrop for Drawers -->
+  <div class="drawer-backdrop" id="drawer-backdrop" aria-hidden="true"></div>
+
+  <!-- Add Deck Drawer (24-Hour Rotating 10-Card Deck) -->
+  <aside class="drawer" id="drawer-deck" aria-label="24-Hour Add Deck" aria-hidden="true">
+    <div class="drawer-header">
+      <div>
+        <h2 class="drawer-title">Add Deck</h2>
+        <p class="drawer-subtitle">10 potential connections every 24 hours</p>
+      </div>
+      <button type="button" class="icon-btn" data-close-drawer aria-label="Close Add Deck">
+        <i data-lucide="x" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="drawer-body" id="deck-drawer-body"></div>
+  </aside>
+
+  <!-- Unmapped Tray Drawer -->
+  <aside class="drawer" id="drawer-unmapped" aria-label="Unmapped Contacts Tray" aria-hidden="true">
+    <div class="drawer-header">
+      <div>
+        <h2 class="drawer-title">Unmapped Tray</h2>
+        <p class="drawer-subtitle">Assign a city to drop each contact onto the globe</p>
+      </div>
+      <button type="button" class="icon-btn" data-close-drawer aria-label="Close Unmapped Tray">
+        <i data-lucide="x" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="drawer-body" id="unmapped-drawer-body"></div>
+  </aside>
+
+  <!-- Settings & Archive Importer Drawer -->
+  <aside class="drawer is-wide" id="drawer-settings" aria-label="Settings and Import" aria-hidden="true">
+    <div class="drawer-header">
+      <div>
+        <h2 class="drawer-title">Settings & Import</h2>
+        <p class="drawer-subtitle">Sync, appearance, archive importers & backups</p>
+      </div>
+      <button type="button" class="icon-btn" data-close-drawer aria-label="Close Settings">
+        <i data-lucide="x" aria-hidden="true"></i>
+      </button>
+    </div>
+    <div class="drawer-body" id="settings-drawer-body"></div>
+  </aside>
+
+  <!-- Cluster Picker Modal (when multiple contacts share exact city coordinates) -->
+  <div class="modal-overlay hidden" id="cluster-modal" role="dialog" aria-modal="true" aria-labelledby="cluster-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="cluster-modal-title">Contacts in this city</h2>
+        <button type="button" class="icon-btn" id="btn-close-cluster-modal" aria-label="Close city list">
+          <i data-lucide="x" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div class="modal-body" id="cluster-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Quick Add Manual Contact Modal -->
+  <div class="modal-overlay hidden" id="add-contact-modal" role="dialog" aria-modal="true" aria-labelledby="add-contact-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="add-contact-title">Add Contact</h2>
+        <button type="button" class="icon-btn" id="btn-close-add-modal" aria-label="Close add contact form">
+          <i data-lucide="x" aria-hidden="true"></i>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="add-contact-form" class="form-grid">
+          <div class="field span-2">
+            <label for="new-full-name">Full Name *</label>
+            <input type="text" id="new-full-name" class="input" required placeholder="e.g. Maya Patel" />
+          </div>
+          <div class="field">
+            <label for="new-role">Role / Headline</label>
+            <input type="text" id="new-role" class="input" placeholder="Product Designer" />
+          </div>
+          <div class="field">
+            <label for="new-org">Organization</label>
+            <input type="text" id="new-org" class="input" placeholder="Studio North" />
+          </div>
+          <div class="field span-2">
+            <label for="new-city">City / Region (optional — geocoded on submit)</label>
+            <input type="text" id="new-city" class="input" placeholder="e.g. Miami, FL (leave blank for Unmapped tray)" />
+          </div>
+          <div class="field">
+            <label for="new-email">Email</label>
+            <input type="email" id="new-email" class="input" placeholder="name@example.com" />
+          </div>
+          <div class="field">
+            <label for="new-cadence">Follow-up Cadence</label>
+            <select id="new-cadence" class="select">
+              <option value="30">Every 30 days</option>
+              <option value="60">Every 60 days</option>
+              <option value="90" selected>Every 90 days</option>
+              <option value="180">Every 180 days</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="new-linkedin">LinkedIn URL</label>
+            <input type="url" id="new-linkedin" class="input" placeholder="https://linkedin.com/in/…" />
+          </div>
+          <div class="field">
+            <label for="new-instagram">Instagram Handle</label>
+            <input type="text" id="new-instagram" class="input" placeholder="@handle" />
+          </div>
+          <div class="field span-2">
+            <label for="new-how-met">How we met</label>
+            <input type="text" id="new-how-met" class="input" placeholder="Purdue hackathon, coffee intro…" />
+          </div>
+          <div class="span-2" style="display:flex;justify-content:flex-end;gap:8px;margin-top:6px;">
+            <button type="button" class="btn" id="btn-cancel-add-modal">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="btn-submit-add-contact">
+              <i data-lucide="plus" aria-hidden="true"></i>
+              Save Contact
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Supabase Auth Screen (with seamless Demo Mode toggle) -->
+  <div class="auth-overlay hidden" id="auth-overlay" role="dialog" aria-modal="true" aria-labelledby="auth-title">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <img src="./icons/icon.svg" alt="" />
+        <div>
+          <h1 id="auth-title">Personal Network</h1>
+          <p>Your private 3D globe CRM</p>
+        </div>
+      </div>
+
+      <div id="auth-supabase-section">
+        <div class="auth-tabs" role="tablist">
+          <button type="button" class="is-active" data-auth-tab="magic" role="tab" aria-selected="true">Magic Link</button>
+          <button type="button" data-auth-tab="password" role="tab" aria-selected="false">Password</button>
+        </div>
+
+        <form id="auth-magic-form" class="field" style="gap:10px;">
+          <div class="field">
+            <label for="auth-magic-email">Email Address</label>
+            <input type="email" id="auth-magic-email" class="input" required placeholder="you@domain.com" autocomplete="email" />
+          </div>
+          <button type="submit" class="btn btn-primary" style="width:100%;">
+            <i data-lucide="mail" aria-hidden="true"></i>
+            Send Magic Link
+          </button>
+        </form>
+
+        <form id="auth-password-form" class="field hidden" style="gap:10px;">
+          <div class="field">
+            <label for="auth-pw-email">Email Address</label>
+            <input type="email" id="auth-pw-email" class="input" required placeholder="you@domain.com" autocomplete="email" />
+          </div>
+          <div class="field">
+            <label for="auth-pw-input">Password</label>
+            <input type="password" id="auth-pw-input" class="input" required minlength="6" placeholder="••••••••" autocomplete="current-password" />
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button type="submit" class="btn btn-primary" data-auth-action="signin">Sign In</button>
+            <button type="submit" class="btn" data-auth-action="signup">Create Account</button>
+          </div>
+        </form>
+
+        <div class="auth-divider">or preview instantly</div>
+      </div>
+
+      <div id="auth-unconfigured-note" class="auth-message is-info hidden" style="margin-top:0;margin-bottom:14px;">
+        Add your Supabase URL &amp; anon key in <code>config.js</code> to enable cloud sync with RLS. You can explore everything right now in Demo Mode (persisted in <code>localStorage</code>).
+      </div>
+
+      <button type="button" id="btn-enter-demo" class="btn btn-primary" style="width:100%;">
+        <i data-lucide="compass" aria-hidden="true"></i>
+        Launch Demo Mode
+      </button>
+
+      <div id="auth-message" class="auth-message hidden" role="status"></div>
+    </div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div class="toast-stack" id="toast-stack" aria-live="polite"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
